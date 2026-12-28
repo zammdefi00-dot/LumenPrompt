@@ -15,7 +15,7 @@ LumenPrompt is a marketplace for AI image prompts, built on Stellar. Creators se
 ## Team
 
 - **Lead builder:** [zammdefi00-dot](https://github.com/zammdefi00-dot)
-- **Co-builder:** [witman01](https://github.com/witman01) (Witman), who also entered [n.wallet](https://github.com/witman01/nwallet) in this hackathon
+
 
 ## Contents
 
