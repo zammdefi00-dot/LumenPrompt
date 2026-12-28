@@ -35,29 +35,74 @@ function hand(c: Ctx) {
   c.lineCap = c.lineJoin = 'round'
   // sleeve, entering broad from the top left
   c.fillStyle = c.strokeStyle = 'rgb(255,0,0)'
-  poly(c, [[-40, 10], [120, 30], [300, 92], [430, 168], [418, 236], [300, 228], [150, 196], [-40, 178]])
+  poly(c, [
+    [-40, 10],
+    [120, 30],
+    [300, 92],
+    [430, 168],
+    [418, 236],
+    [300, 228],
+    [150, 196],
+    [-40, 178],
+  ])
   // folds in the sleeve
   c.fillStyle = c.strokeStyle = 'rgb(0,0,255)'
-  stroke(c, 7, [[40, 60], [210, 118], [330, 176]])
-  stroke(c, 6, [[20, 120], [180, 160], [300, 206]])
+  stroke(c, 7, [
+    [40, 60],
+    [210, 118],
+    [330, 176],
+  ])
+  stroke(c, 6, [
+    [20, 120],
+    [180, 160],
+    [300, 206],
+  ])
   // wrist and hand
   c.fillStyle = c.strokeStyle = 'rgb(0,255,0)'
-  stroke(c, 56, [[410, 196], [492, 214]])
+  stroke(c, 56, [
+    [410, 196],
+    [492, 214],
+  ])
   c.beginPath()
   c.ellipse(536, 216, 60, 36, 0.06, 0, Math.PI * 2)
   c.fill()
   // thumb, resting along the top
-  stroke(c, 19, [[518, 192], [566, 184], [598, 190]])
+  stroke(c, 19, [
+    [518, 192],
+    [566, 184],
+    [598, 190],
+  ])
   // pointing finger, two joints, almost touching the mark
-  stroke(c, 21, [[572, 204], [636, 200]])
-  stroke(c, 18, [[636, 200], [688, 204]])
+  stroke(c, 21, [
+    [572, 204],
+    [636, 200],
+  ])
+  stroke(c, 18, [
+    [636, 200],
+    [688, 204],
+  ])
   // curled fingers underneath
-  stroke(c, 20, [[580, 226], [626, 236], [634, 254]])
-  stroke(c, 19, [[566, 240], [606, 256], [610, 272]])
-  stroke(c, 16, [[548, 250], [578, 268], [580, 282]])
+  stroke(c, 20, [
+    [580, 226],
+    [626, 236],
+    [634, 254],
+  ])
+  stroke(c, 19, [
+    [566, 240],
+    [606, 256],
+    [610, 272],
+  ])
+  stroke(c, 16, [
+    [548, 250],
+    [578, 268],
+    [580, 282],
+  ])
   // shadow line between thumb and finger
   c.strokeStyle = 'rgb(0,0,255)'
-  stroke(c, 4, [[560, 196], [600, 197]])
+  stroke(c, 4, [
+    [560, 196],
+    [600, 197],
+  ])
 }
 
 /** Paints one hand (left, or mirrored for the right) into its own hidden canvas. */
@@ -100,9 +145,12 @@ function dotsOf(data: Uint8ClampedArray): Dot[] {
       const [r, g, b] = at(x, y)
       const n = rand(x, y)
       let a = 0
-      if (g > 128) a = 0.62 + 0.38 * n // skin: bright
-      else if (b > 128) a = n < 0.6 ? 0 : 0.18 // folds: gaps
-      else if (r > 128) a = n < 0.14 ? 0 : 0.32 + 0.3 * rand(y, x) // sleeve: dimmer, broken rows
+      if (g > 128)
+        a = 0.62 + 0.38 * n // skin: bright
+      else if (b > 128)
+        a = n < 0.6 ? 0 : 0.18 // folds: gaps
+      else if (r > 128)
+        a = n < 0.14 ? 0 : 0.32 + 0.3 * rand(y, x) // sleeve: dimmer, broken rows
       else {
         // a faint haze just under the shapes, like the dust in a dot print
         const [, g2] = at(x, y - DY * 2)
@@ -135,7 +183,11 @@ export function DotHands() {
   useEffect(() => {
     const cv = ref.current!
     const ctx = cv.getContext('2d')!
-    const hands = (['left', 'right'] as const).map((side) => ({ side, dots: dotsOf(paint(side)), layer: document.createElement('canvas') }))
+    const hands = (['left', 'right'] as const).map((side) => ({
+      side,
+      dots: dotsOf(paint(side)),
+      layer: document.createElement('canvas'),
+    }))
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const prepare = () => {
@@ -187,36 +239,47 @@ export function DotHands() {
   const cur = shots[i]
   return (
     <div className="relative overflow-hidden bg-black">
-      <canvas ref={ref} className="block w-full" style={{ aspectRatio: `${W} / ${H}` }} aria-hidden />
-      <Link
-        href={cur ? `/p/${cur.id}` : '/market'}
-        className="portrait absolute block overflow-hidden rounded-[6px] bg-[#11151f] ring-1 ring-accent/70 shadow-[0_0_60px_-10px_rgba(197,240,74,0.55)]"
-        style={{ left: '50%', top: '60%', width: '10.4%', aspectRatio: '3 / 4' }}
-      >
-        {shots.map((p, k) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={p.id}
-            src={`/api/img/${p.id}`}
-            alt={k === i ? p.title : ''}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${k === i ? 'opacity-100' : 'opacity-0'}`}
-          />
-        ))}
-        {!cur && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <LogoGlyph size={40} />
-          </span>
-        )}
-        {cur && (
-          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-6 pb-1.5 font-mono text-[10px] leading-tight text-white/85">
-            <span className="text-accent">#{String(cur.id).padStart(3, '0')}</span> {cur.title}
-          </span>
-        )}
-      </Link>
-      <div className="absolute right-4 bottom-4 hidden md:block">
+      {/* on phones the scene is drawn wider than the screen and cropped, so the hands and portrait stay big */}
+      <div className="relative -ml-[45%] w-[190%] sm:ml-0 sm:w-full">
+        <canvas ref={ref} className="block w-full" style={{ aspectRatio: `${W} / ${H}` }} aria-hidden />
+        <Link
+          href={cur ? `/p/${cur.id}` : '/market'}
+          className="portrait absolute block overflow-hidden rounded-[6px] bg-[#11151f] ring-1 ring-accent/70 shadow-[0_0_60px_-10px_rgba(197,240,74,0.55)]"
+          style={{
+            left: '50%',
+            top: '60%',
+            width: '10.4%',
+            aspectRatio: '3 / 4',
+          }}
+        >
+          {shots.map((p, k) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={p.id}
+              src={`/api/img/${p.id}`}
+              alt={k === i ? p.title : ''}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${k === i ? 'opacity-100' : 'opacity-0'}`}
+            />
+          ))}
+          {!cur && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <LogoGlyph size={40} />
+            </span>
+          )}
+          {cur && (
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-6 pb-1.5 font-mono text-[10px] leading-tight text-white/85">
+              <span className="text-accent">#{String(cur.id).padStart(3, '0')}</span>
+              <span className="hidden sm:inline"> {cur.title}</span>
+            </span>
+          )}
+        </Link>
+      </div>
+      <div className="flex justify-center pb-4 md:absolute md:right-4 md:bottom-4 md:pb-0">
         <BuiltOnStellar dark />
       </div>
-      <p className="sr-only">Two hands drawn in dots, a creator and a buyer, holding up a prompt&apos;s image between them.</p>
+      <p className="sr-only">
+        Two hands drawn in dots, a creator and a buyer, holding up a prompt&apos;s image between them.
+      </p>
     </div>
   )
 }

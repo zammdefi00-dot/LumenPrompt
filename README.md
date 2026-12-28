@@ -2,6 +2,8 @@
 
 **Own the prompt, not just the picture.**
 
+**Live:** https://lumenprompt.vercel.app (Stellar testnet)
+
 AI images are easy to copy. The prompt that made them is the real work, and right now it gets pasted into Discord for free or sold through marketplaces that keep 20% and hold your payout for weeks.
 
 LumenPrompt is a prompt marketplace on Stellar. A creator writes a prompt, sees the image, and mints it. The prompt is sealed on-chain. Anyone can see the picture. To read the prompt, you buy it, priced in **XLM or USDC**. **95% goes to the creator in the same transaction.** If someone remixes a prompt they bought and sells the remix, the original creator gets 10% of every remix sale, forever, enforced by the contract.

@@ -17,6 +17,13 @@ export function Header() {
         </nav>
         <WalletButton />
       </div>
+      {/* phones: the same links, in a row that scrolls sideways */}
+      <nav className="flex gap-6 overflow-x-auto border-t border-line px-5 py-2.5 text-sm whitespace-nowrap text-slate md:hidden">
+        <Link href="/market" className="hover:text-ink">Market</Link>
+        <Link href="/create" className="hover:text-ink">Create</Link>
+        <Link href="/#how" className="hover:text-ink">How it works</Link>
+        <Link href="/#split" className="hover:text-ink">The split</Link>
+      </nav>
     </header>
   )
 }

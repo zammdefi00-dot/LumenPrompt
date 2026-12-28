@@ -19,7 +19,7 @@ export default function Home() {
   return (
     <>
       <section className="grid-bg border-b border-line">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-20 pb-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-10 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div>
             <span className="label inline-flex items-center gap-2 rounded-md border border-line bg-white px-2.5 py-1.5">
               The prompt marketplace on Stellar

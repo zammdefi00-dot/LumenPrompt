@@ -8,7 +8,7 @@ const PER_CHAR = 0.045
 export function HeroTitle() {
   return (
     <h1 className="mt-6 text-ink" aria-label="Own the prompt, not just the picture">
-      <span aria-hidden className="block text-5xl leading-[1.02] font-bold tracking-[-0.045em] md:text-[66px]">
+      <span aria-hidden className="block text-[39px] leading-[1.02] font-bold tracking-[-0.045em] sm:text-5xl md:text-[66px]">
         {LINE1.map((w, i) => (
           <span key={w} className="rise inline-block" style={{ animationDelay: `${i * 0.11}s` }}>
             {w}
