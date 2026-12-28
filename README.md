@@ -90,9 +90,10 @@ Stellar Hacks: Full Orbit lists this year's upgrades: agentic payments, ZK verif
 
 | | |
 |---|---|
-| ![Home](docs/screenshots/1-hero.png) | ![Creator and buyer](docs/screenshots/2-creator-and-buyer.png) |
-| ![Market](docs/screenshots/3-market.png) | ![Pay in USDC](docs/screenshots/4-pay-in-usdc.png) |
-| ![Prompt revealed](docs/screenshots/5-prompt-revealed.png) | ![Creator earnings](docs/screenshots/6-creator-earnings.png) |
+| ![Home](docs/screenshots/1-hero.png) | ![Market](docs/screenshots/2-market.png) |
+| ![Proven in zero knowledge before you buy](docs/screenshots/3-zk-proven-before-you-buy.png) | ![Bought and revealed](docs/screenshots/4-bought-and-revealed.png) |
+| ![Creator earnings in XLM, USDC and EURC](docs/screenshots/5-creator-earnings.png) | ![An AI agent pays over HTTP 402](docs/screenshots/6-ai-agent-pays-402.png) |
+| ![Bridge USDC from Base with Circle CCTP](docs/screenshots/7-bridge-usdc-from-base.png) | ![Create, with a ZK proof ready](docs/screenshots/8-create-with-zk-proof.png) |
 
 ## Proof on testnet
 
