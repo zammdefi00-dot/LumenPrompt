@@ -22,7 +22,7 @@ export function requirements(p: Prompt, resource: string) {
         assetSymbol: p.currency,
         payTo: NET.contract,
         resource,
-        description: `The prompt behind “${p.title}” (#${p.id}). 95% goes to its creator in the same transaction.`,
+        description: `The prompt behind “${p.title}” (#${p.id}): ${p.words} words, ${p.length} characters, proven in zero knowledge. 95% goes to its creator in the same transaction.`,
         mimeType: 'application/json',
         maxTimeoutSeconds: 60,
         extra: {

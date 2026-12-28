@@ -16,6 +16,7 @@ type Ctx = {
   balance: number | null
   /** USDC held, or null when the wallet has no USDC trustline yet. */
   usdc: number | null
+  eurc: number | null
   busy: boolean
   error: string | null
   startDemo: () => Promise<void>
@@ -78,6 +79,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
   const [usdc, setUsdc] = useState<number | null>(null)
+  const [eurc, setEurc] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -98,7 +100,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!wallet) return
     const b = await balances(wallet.address).catch(() => null)
     setBalance(b?.xlm ?? null)
-    setUsdc(b?.trust ? b.usdc : null)
+    setUsdc(b?.usdc ?? null)
+    setEurc(b?.eurc ?? null)
   }, [wallet])
   useEffect(() => {
     if (!wallet) return
@@ -107,7 +110,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       .then((b) => {
         if (!alive) return
         setBalance(b?.xlm ?? null)
-        setUsdc(b?.trust ? b.usdc : null)
+        setUsdc(b?.usdc ?? null)
+    setEurc(b?.eurc ?? null)
       })
       .catch(() => {})
     return () => {
@@ -159,11 +163,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setWallet(null)
     setBalance(null)
     setUsdc(null)
+    setEurc(null)
   }, [])
 
   const value = useMemo(
-    () => ({ wallet, balance, usdc, busy, error, startDemo, connectKit, disconnect, refreshBalance }),
-    [wallet, balance, usdc, busy, error, startDemo, connectKit, disconnect, refreshBalance],
+    () => ({ wallet, balance, usdc, eurc, busy, error, startDemo, connectKit, disconnect, refreshBalance }),
+    [wallet, balance, usdc, eurc, busy, error, startDemo, connectKit, disconnect, refreshBalance],
   )
   return <WalletCtx.Provider value={value}>{children}</WalletCtx.Provider>
 }

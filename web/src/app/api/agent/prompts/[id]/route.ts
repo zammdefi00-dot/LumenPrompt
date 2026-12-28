@@ -1,5 +1,6 @@
 import { explain, getPrompt, hasAccess, NET, submitSigned } from '@/lib/chain'
 import { open, sha256 } from '@/lib/seal'
+import { commitment, hex32 } from '@/lib/zk'
 import { checkPurchase, decodePayment, NETWORK, requirements } from '@/lib/x402'
 
 export const maxDuration = 60
@@ -33,6 +34,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     return Response.json({ error: 'Paid, but the contract does not show access yet. Try again shortly.' }, { status: 502 })
   }
   const secret = open(Buffer.from(p.sealed, 'base64'))
+  const zkMatches = secret.z && p.commitment ? hex32(await commitment(secret.p, BigInt(secret.z))) === p.commitment : undefined
   const receipt = { success: true, transaction: hash, network: NETWORK, payer: buyer }
   return Response.json(
     {
@@ -40,6 +42,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       title: p.title,
       prompt: secret.p,
       matchesOnChainFingerprint: sha256(secret.p).toString('hex') === p.hash,
+      zk: { length: p.length, words: p.words, commitment: p.commitment, salt: secret.z, matchesCommitment: zkMatches },
       image: `${url.origin}/api/img/${id}`,
       paid: { amount: p.price, currency: p.currency, toCreator: +(p.price * (p.parent !== null ? 0.85 : 0.95)).toFixed(7) },
       transaction: `https://stellar.expert/explorer/testnet/tx/${hash}`,

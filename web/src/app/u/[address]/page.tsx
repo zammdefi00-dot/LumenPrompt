@@ -20,7 +20,7 @@ function ProfileView({ params }: { params: Promise<{ address: string }> }) {
   const [mine, setMine] = useState<Prompt[] | null>(null)
 
   useEffect(() => {
-    getStats(address).then(setStats).catch(() => setStats({ created: 0, sold: 0, remixed: 0, earned: 0, earnedUsdc: 0 }))
+    getStats(address).then(setStats).catch(() => setStats({ created: 0, sold: 0, remixed: 0, earned: { XLM: 0, USDC: 0, EURC: 0 } }))
     ;(async () => {
       // Walk the newest prompts (up to 300) and keep this creator's.
       const out: Prompt[] = []
@@ -49,13 +49,14 @@ function ProfileView({ params }: { params: Promise<{ address: string }> }) {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-6">
           {[
             [stats?.created, 'Prompts created'],
             [stats?.sold, 'Prompts sold'],
             [stats?.remixed, 'Times remixed'],
-            [stats ? `${stats.earned.toFixed(2)}` : undefined, 'XLM earned'],
-            [stats ? `$${stats.earnedUsdc.toFixed(2)}` : undefined, 'USDC earned'],
+            [stats ? `${stats.earned.XLM.toFixed(2)}` : undefined, 'XLM earned'],
+            [stats ? `$${stats.earned.USDC.toFixed(2)}` : undefined, 'USDC earned'],
+            [stats ? `€${stats.earned.EURC.toFixed(2)}` : undefined, 'EURC earned'],
           ].map(([n, l]) => (
             <div key={String(l)} className="card p-5">
               <p className="text-3xl text-ink">{n ?? '—'}</p>

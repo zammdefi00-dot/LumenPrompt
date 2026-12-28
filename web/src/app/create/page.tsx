@@ -3,12 +3,12 @@ import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, GitFork, Loader2, RefreshCw, Sparkles } from 'lucide-react'
-import { explain, getPrompt, listPrompt, mint, type Currency } from '@/lib/chain'
+import { explain, getPrompt, listPrompt, mint, type Currency, type ZkProof } from '@/lib/chain'
 import { CurrencyPicker } from '@/components/CurrencyPicker'
 import { revealPrompt } from '@/lib/reveal'
 import { useWallet } from '@/lib/wallet'
 
-type Draft = { preview: string; sealed: string; hash: string }
+type Draft = { preview: string; sealed: string; hash: string; zk: ZkProof }
 
 const IDEAS = [
   'A koi fish made of stained glass swimming through a neon-lit rainy alley, cinematic, 35mm',
@@ -84,6 +84,7 @@ function Create() {
         hash: draft.hash,
         sealed: draft.sealed,
         parent: remixOf,
+        zk: draft.zk,
       })
       if (sell && Number(price) > 0) {
         setStep('listing')
@@ -200,12 +201,12 @@ function Create() {
             </div>
             {draft && (
               <div className="border-t border-line px-4 py-3 font-mono text-[11px] text-muted">
-                PROMPT FINGERPRINT {draft.hash.slice(0, 16)}…
+                PROMPT FINGERPRINT {draft.hash.slice(0, 16)}… · ZK PROOF READY: {draft.zk.words} WORDS, {draft.zk.length} CHARACTERS
               </div>
             )}
           </div>
           <p className="mt-4 text-[13px] text-muted">
-            What goes on Stellar: the title, a SHA-256 fingerprint of your prompt, an encrypted copy of it, and you as the creator.{' '}
+            What goes on Stellar: the title, a SHA-256 fingerprint of your prompt, an encrypted copy of it, you as the creator, and a zero-knowledge proof of its length and word count that the contract checks.{' '}
             <Link href="/#split" className="underline">How you get paid</Link>
           </p>
         </div>

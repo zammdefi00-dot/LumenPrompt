@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/img/[id]": ["./public/renders/**"],
     "/api/preview": ["./public/renders/**"],
+    // the ZK circuit and proving key, read with fs by /api/generate
+    "/api/generate": ["./zk/**"],
   },
+  serverExternalPackages: ["snarkjs", "circomlibjs", "ffjavascript"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

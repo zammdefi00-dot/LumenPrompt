@@ -13,6 +13,7 @@ export function Header() {
           <Link href="/market" className="hover:text-ink">Market</Link>
           <Link href="/create" className="hover:text-ink">Create</Link>
           <Link href="/agents" className="hover:text-ink">For agents</Link>
+          <Link href="/bridge" className="hover:text-ink">Bridge USDC</Link>
           <Link href="/#how" className="hover:text-ink">How it works</Link>
           <Link href="/#split" className="hover:text-ink">The split</Link>
         </nav>
@@ -23,6 +24,7 @@ export function Header() {
         <Link href="/market" className="hover:text-ink">Market</Link>
         <Link href="/create" className="hover:text-ink">Create</Link>
           <Link href="/agents" className="hover:text-ink">For agents</Link>
+          <Link href="/bridge" className="hover:text-ink">Bridge USDC</Link>
         <Link href="/#how" className="hover:text-ink">How it works</Link>
         <Link href="/#split" className="hover:text-ink">The split</Link>
       </nav>

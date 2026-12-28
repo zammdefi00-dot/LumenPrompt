@@ -1,8 +1,11 @@
 import 'server-only'
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
-/** What gets sealed: the prompt text and the seed that reproduces its image. */
-export type Secret = { p: string; s: number }
+/**
+ * What gets sealed: the prompt text, the seed that reproduces its image, and the salt of its
+ * zero-knowledge commitment (decimal), so the commitment can be checked when the prompt is opened.
+ */
+export type Secret = { p: string; s: number; z?: string }
 
 function key(): Buffer {
   const hex = process.env.LP_SEAL_KEY ?? ''

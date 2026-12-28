@@ -74,4 +74,5 @@ const receipt = JSON.parse(Buffer.from(paid.headers.get('x-payment-response'), '
 say(`${paid.status} OK — paid ${body.paid.amount} ${body.paid.currency}, ${body.paid.toCreator} to the creator`)
 say('receipt', receipt)
 say('fingerprint matches on-chain hash:', body.matchesOnChainFingerprint)
+say('zero-knowledge proof (checked by the contract at mint):', body.zk?.words, 'words,', body.zk?.length, 'characters; commitment matches:', body.zk?.matchesCommitment)
 console.log(`\nPROMPT #${body.id} “${body.title}”:\n${body.prompt}\n\n${body.transaction}`)

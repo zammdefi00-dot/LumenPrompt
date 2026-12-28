@@ -18,6 +18,8 @@ export async function GET(req: Request) {
         creator: p.creator,
         remixOf: p.parent,
         sales: p.sales,
+        // Proven in zero knowledge at mint and checked by the contract: a buyer can rely on these.
+        proven: { words: p.words, length: p.length, commitment: p.commitment },
         image: `${origin}/api/img/${p.id}`,
         url: `${origin}/api/agent/prompts/${p.id}`,
       })),

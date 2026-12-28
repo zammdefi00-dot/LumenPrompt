@@ -2,9 +2,9 @@
 import { Suspense, use, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Check, Copy, Eye, GitFork, Loader2, Lock, ShoppingCart, Tag } from 'lucide-react'
+import { Check, Copy, Eye, GitFork, Loader2, Lock, ShieldCheck, ShoppingCart, Tag } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
-import { buy, explain, getPrompt, getUsdc, hasAccess, listPrompt, money, short, txUrl, unlist, type Currency, type Prompt } from '@/lib/chain'
+import { buy, explain, getPrompt, getStable, hasAccess, isStable, listPrompt, money, short, STABLES, txUrl, unlist, type Currency, type Prompt } from '@/lib/chain'
 import { CurrencyPicker } from '@/components/CurrencyPicker'
 import { revealPrompt } from '@/lib/reveal'
 import { useWallet } from '@/lib/wallet'
@@ -20,12 +20,12 @@ export default function PromptPage({ params }: { params: Promise<{ id: string }>
 function PromptView({ params }: { params: Promise<{ id: string }> }) {
   const id = Number(use(params).id)
   const fresh = useSearchParams().get('new') === '1'
-  const { wallet, balance, usdc, refreshBalance } = useWallet()
+  const { wallet, balance, usdc, eurc, refreshBalance } = useWallet()
   const [p, setP] = useState<Prompt | null>(null)
   const [parent, setParent] = useState<Prompt | null>(null)
   const [missing, setMissing] = useState(false)
   const [access, setAccess] = useState<{ key: string; ok: boolean } | null>(null)
-  const [text, setText] = useState<{ prompt: string; matches: boolean } | null>(null)
+  const [text, setText] = useState<{ prompt: string; matches: boolean; zk?: boolean } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ msg: string; tx: string } | null>(null)
@@ -63,6 +63,9 @@ function PromptView({ params }: { params: Promise<{ id: string }> }) {
   const owned = !!access && access.key === accessKey && access.ok
 
   const isCreator = !!wallet && !!p && wallet.address === p.creator
+  const stable = p && isStable(p.currency) ? p.currency : null
+  const held = stable === 'USDC' ? (usdc ?? 0) : stable === 'EURC' ? (eurc ?? 0) : 0
+  const short_ = stable !== null && held < (p?.price ?? 0)
 
   async function run(label: string, fn: () => Promise<{ hash: string }>, msg: string) {
     setError(null)
@@ -145,7 +148,7 @@ function PromptView({ params }: { params: Promise<{ id: string }> }) {
 
               <div className="mt-6 grid grid-cols-3 gap-3 text-center">
                 {[
-                  [p.listed ? (p.currency === 'USDC' ? `$${p.price.toFixed(2)}` : `${p.price}`) : '—', p.listed ? p.currency : 'Not for sale'],
+                  [p.listed ? (stable ? `${STABLES[stable].sign}${p.price.toFixed(2)}` : `${p.price}`) : '—', p.listed ? p.currency : 'Not for sale'],
                   [String(p.sales), 'Sold'],
                   [String(p.remixes), 'Remixes'],
                 ].map(([n, l]) => (
@@ -162,8 +165,9 @@ function PromptView({ params }: { params: Promise<{ id: string }> }) {
                   <>
                     <p className="mt-3 rounded-lg bg-soft p-4 font-mono text-[14px] leading-relaxed text-ink">{text.prompt}</p>
                     <div className="mt-3 flex items-center justify-between">
-                      <span className={`text-[12px] ${text.matches ? 'text-accent-deep' : 'text-red-600'}`}>
+                      <span className={`text-[12px] ${text.matches && text.zk !== false ? 'text-accent-deep' : 'text-red-600'}`}>
                         {text.matches ? '✓ Matches the fingerprint recorded on Stellar' : '✗ Does not match the on-chain fingerprint'}
+                        {text.zk !== undefined && (text.zk ? ' and the ZK commitment' : ' ✗ but not the ZK commitment')}
                       </span>
                       <button
                         onClick={() => { navigator.clipboard.writeText(text.prompt); setCopied(true); setTimeout(() => setCopied(false), 1500) }}
@@ -185,23 +189,38 @@ function PromptView({ params }: { params: Promise<{ id: string }> }) {
                 <p className="mt-4 border-t border-line pt-3 font-mono text-[11px] text-muted break-all">SHA-256 {p.hash}</p>
               </div>
 
+              {p.length > 0 && (
+                <div className="card mt-4 flex items-start gap-3 p-4">
+                  <ShieldCheck size={18} className="mt-0.5 shrink-0 text-accent-deep" />
+                  <div>
+                    <p className="text-sm text-ink">
+                      Proven without showing it: <b>{p.words} words</b>, <b>{p.length} characters</b>.
+                    </p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                      A zero-knowledge proof (Groth16) was checked by the contract on Stellar when this prompt was minted, so you know its size before you pay.
+                    </p>
+                    <p className="mt-2 font-mono text-[11px] text-muted break-all">Poseidon commitment {p.commitment}</p>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-6 space-y-3">
                 {!wallet && <p className="rounded-lg bg-soft p-3 text-sm text-slate">Connect a wallet (top right) to buy or remix. The demo wallet takes 5 seconds.</p>}
 
-                {wallet && !isCreator && !owned && p.listed && p.currency === 'USDC' && (usdc ?? 0) < p.price && (
+                {wallet && !isCreator && !owned && p.listed && stable && short_ && (
                   <button
-                    onClick={() => run('usdc', () => getUsdc(wallet, Math.ceil((p.price - (usdc ?? 0)) * 100) / 100), 'Swapped XLM for USDC on the Stellar testnet exchange.')}
+                    onClick={() => run('stable', () => getStable(wallet, stable, Math.ceil((p.price - held) * 100) / 100), `Swapped XLM for ${stable} on the Stellar testnet exchange.`)}
                     disabled={busy !== null}
                     className="btn btn-dark w-full justify-center"
                   >
-                    {busy === 'usdc' ? <Loader2 size={16} className="animate-spin" /> : <span className="font-mono">$</span>}
-                    Get {money(p.price - (usdc ?? 0), 'USDC')} with XLM
+                    {busy === 'stable' ? <Loader2 size={16} className="animate-spin" /> : <span className="font-mono">{STABLES[stable].sign}</span>}
+                    Get {money(p.price - held, stable)} with XLM
                   </button>
                 )}
                 {wallet && !isCreator && !owned && p.listed && (
                   <button
                     onClick={() => run('buy', () => buy(wallet, id), `Bought. ${money(p.price * (p.parent !== null ? 0.85 : 0.95), p.currency)} went straight to the creator.`)}
-                    disabled={busy !== null || (p.currency === 'USDC' && (usdc ?? 0) < p.price)}
+                    disabled={busy !== null || short_}
                     className="btn btn-accent w-full justify-center"
                   >
                     {busy === 'buy' ? <Loader2 size={16} className="animate-spin" /> : <ShoppingCart size={16} />}
@@ -210,8 +229,8 @@ function PromptView({ params }: { params: Promise<{ id: string }> }) {
                 )}
                 {wallet && !isCreator && !owned && !p.listed && <p className="text-sm text-muted">The creator hasn&apos;t put this prompt up for sale.</p>}
                 {wallet && !isCreator && balance !== null && !owned && p.listed && p.currency === 'XLM' && balance < p.price + 1 && <p className="text-[13px] text-red-600">You need about {p.price + 1} XLM. You have {balance.toFixed(2)}.</p>}
-                {wallet && !isCreator && !owned && p.listed && p.currency === 'USDC' && (
-                  <p className="text-[13px] text-muted">You have {money(usdc ?? 0, 'USDC')}. Testnet USDC comes from Circle&apos;s test issuer; the swap uses the Stellar exchange.</p>
+                {wallet && !isCreator && !owned && p.listed && stable && (
+                  <p className="text-[13px] text-muted">You have {money(held, stable)}. Testnet {stable} comes from Circle&apos;s test issuer; the swap uses the Stellar exchange.</p>
                 )}
 
                 {wallet && owned && (

@@ -32,12 +32,13 @@ export function AgentDemo() {
       await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`)
 
       const catalog = await (await fetch('/api/agent/prompts')).json()
-      type Item = { id: number; title: string; price: number; currency: string; url: string }
+      type Item = { id: number; title: string; price: number; currency: string; url: string; proven?: { words: number; length: number } }
       const items = catalog.prompts as Item[]
-      const usdc = items.filter((p) => p.currency === 'USDC').sort((a, b) => a.price - b.price)
+      // Only prompts with at least 10 words, as proven in zero knowledge: the agent checks before it pays.
+      const usdc = items.filter((p) => p.currency === 'USDC' && (p.proven?.words ?? 0) >= 10)
       const pick = usdc[Math.floor(Math.random() * usdc.length)] ?? items[0]
       log({ t: 'http', text: `GET /api/agent/prompts → ${items.length} prompts for sale` })
-      log({ t: 'say', text: `Wants #${pick.id} “${pick.title}”` })
+      log({ t: 'say', text: `Wants #${pick.id} “${pick.title}”: ${pick.proven?.words} words, ${pick.proven?.length} characters (ZK-proven, so no need to trust the seller)` })
 
       const first = await fetch(`/api/agent/prompts/${pick.id}`)
       const need = await first.json()

@@ -3,6 +3,7 @@ import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { getPrompt, hasAccess } from '@/lib/chain'
 import { revealMessage } from '@/lib/messages'
 import { open, sha256 } from '@/lib/seal'
+import { commitment, hex32 } from '@/lib/zk'
 
 /**
  * Opens a sealed prompt for its creator or a buyer.
@@ -36,8 +37,10 @@ export async function POST(req: Request) {
   try {
     if (!(await hasAccess(address, id))) return Response.json({ error: 'Buy this prompt to see it.' }, { status: 403 })
     const p = await getPrompt(id)
-    const { p: prompt } = open(Buffer.from(p.sealed, 'base64'))
-    return Response.json({ prompt, matches: sha256(prompt).toString('hex') === p.hash })
+    const { p: prompt, z } = open(Buffer.from(p.sealed, 'base64'))
+    // The salt is given to the buyer too, so they can recompute the Poseidon commitment themselves.
+    const zk = z && p.commitment ? hex32(await commitment(prompt, BigInt(z))) === p.commitment : undefined
+    return Response.json({ prompt, matches: sha256(prompt).toString('hex') === p.hash, zk, salt: z })
   } catch {
     return Response.json({ error: 'Could not open this prompt.' }, { status: 500 })
   }

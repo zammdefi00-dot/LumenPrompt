@@ -8,7 +8,7 @@ curl -i https://lumenprompt.vercel.app/api/agent/prompts/6
 # HTTP/1.1 402 Payment Required
 # { "accepts": [{ "scheme": "exact", "network": "stellar-testnet",
 #     "maxAmountRequired": "15000000", "assetSymbol": "USDC",
-#     "extra": { "contract": "CBA5…N3VI", "method": "buy", "args": ["<you>", 6] } }] }
+#     "extra": { "contract": "CACA…HAZZ", "method": "buy", "args": ["<you>", 6] } }] }
 
 # 2. Sign buy(<you>, 6) on that contract, then send it back
 curl https://lumenprompt.vercel.app/api/agent/prompts/6 \\

@@ -35,17 +35,31 @@ export type Prompt = {
   sales: number
   remixes: number
   created: number
+  /** Proven in zero knowledge when the prompt was minted, and checked by the contract. */
+  length: number
+  words: number
+  commitment: string
 }
-export type Stats = { created: number; sold: number; remixed: number; earned: number; earnedUsdc: number }
+export type Stats = { created: number; sold: number; remixed: number; earned: Record<Currency, number> }
 
-/** Prices can be in XLM or in USDC (Circle's testnet USDC, through its Stellar Asset Contract). */
-export type Currency = 'XLM' | 'USDC'
-export const CURRENCIES: Currency[] = ['XLM', 'USDC']
-export const USDC = new Asset('USDC', net.usdc_issuer)
-const tokenOf = (c: Currency) => (c === 'USDC' ? net.usdc : net.xlm)
-const currencyOf = (token: unknown): Currency => (String(token) === net.usdc ? 'USDC' : 'XLM')
+/**
+ * Prices can be in XLM or in one of two Circle stablecoins on Stellar testnet: USDC (dollars) and
+ * EURC (euros), each through its Stellar Asset Contract.
+ */
+export type Currency = 'XLM' | 'USDC' | 'EURC'
+export type Stable = Exclude<Currency, 'XLM'>
+export const CURRENCIES: Currency[] = ['XLM', 'USDC', 'EURC']
+export const STABLES: Record<Stable, { asset: Asset; sac: string; sign: string; name: string }> = {
+  USDC: { asset: new Asset('USDC', net.usdc_issuer), sac: net.usdc, sign: '$', name: 'US dollar' },
+  EURC: { asset: new Asset('EURC', net.eurc_issuer), sac: net.eurc, sign: '€', name: 'euro' },
+}
+export const USDC = STABLES.USDC.asset
+export const isStable = (c: Currency): c is Stable => c !== 'XLM'
+const tokenOf = (c: Currency) => (isStable(c) ? STABLES[c].sac : net.xlm)
+const currencyOf = (token: unknown): Currency =>
+  String(token) === net.usdc ? 'USDC' : String(token) === net.eurc ? 'EURC' : 'XLM'
 export const money = (amount: number, c: Currency) =>
-  c === 'USDC' ? `$${amount.toFixed(2)} USDC` : `${+amount.toFixed(2)} XLM`
+  isStable(c) ? `${STABLES[c].sign}${amount.toFixed(2)} ${c}` : `${+amount.toFixed(2)} XLM`
 
 const ERRORS: Record<number, string> = {
   1: 'That prompt does not exist.',
@@ -56,7 +70,9 @@ const ERRORS: Record<number, string> = {
   6: 'The price must be more than 0.',
   7: 'Buy the prompt first to remix it.',
   8: 'Check the title and prompt.',
-  9: 'Prices can only be in XLM or USDC.',
+  9: 'Prices can only be in XLM, USDC or EURC.',
+  10: "The zero-knowledge proof didn't check out.",
+  11: 'Write a longer prompt: at least 8 characters and 2 words.',
 }
 
 export class ChainError extends Error {}
@@ -65,7 +81,7 @@ export function explain(raw: unknown): string {
   const text = raw instanceof Error ? raw.message : String(raw)
   const m = text.match(/Error\(Contract, #(\d+)\)/)
   if (m) return ERRORS[Number(m[1])] ?? `The contract refused (#${m[1]}).`
-  if (/trustline/i.test(text)) return 'Someone in this sale has no USDC trustline yet, so USDC cannot reach them.'
+  if (/trustline/i.test(text)) return 'Someone in this sale has no trustline for this stablecoin yet, so it cannot reach them.'
   if (/balance|underfunded|insufficient/i.test(text)) return "There isn't enough money in this wallet for that."
   if (/reject|declin|denied|cancel/i.test(text)) return 'You cancelled the signature.'
   return text.length > 160 ? text.slice(0, 160) + '…' : text
@@ -91,6 +107,9 @@ function toPrompt(raw: Record<string, unknown>): Prompt {
     sales: Number(raw.sales),
     remixes: Number(raw.remixes),
     created: Number(raw.created),
+    length: Number(raw.length ?? 0),
+    words: Number(raw.words ?? 0),
+    commitment: raw.commitment ? Buffer.from(raw.commitment as Uint8Array).toString('hex') : '',
   }
 }
 
@@ -114,23 +133,24 @@ export const page = async (before = 0, limit = 30) =>
   ((await read('page', u64(before), u32(limit))) as Record<string, unknown>[]).map(toPrompt)
 export const hasAccess = async (who: string, id: number) => Boolean(await read('has_access', addr(who), u64(id)))
 export async function getStats(who: string): Promise<Stats> {
-  const s = (await read('stats', addr(who))) as Record<string, bigint | number>
-  return {
-    created: Number(s.created),
-    sold: Number(s.sold),
-    remixed: Number(s.remixed),
-    earned: Number(s.earned) / STROOPS,
-    earnedUsdc: Number(s.earned_usdc ?? 0) / STROOPS,
-  }
+  const s = (await read('stats', addr(who))) as Record<string, unknown>
+  const e = (s.earned ?? {}) as Record<string, bigint>
+  const earned = { XLM: 0, USDC: 0, EURC: 0 }
+  for (const [token, v] of Object.entries(e)) earned[currencyOf(token)] += Number(v) / STROOPS
+  return { created: Number(s.created), sold: Number(s.sold), remixed: Number(s.remixed), earned }
 }
 
 /** Everything a wallet must do for us. */
 export type Signer = { address: string; signTx: (xdrText: string) => Promise<string> }
 
 /** Build, simulate, sign, send and wait. Returns the call's result and the transaction hash. */
-async function write(signer: Signer, method: string, args: xdr.ScVal[]) {
+const write = (signer: Signer, method: string, args: xdr.ScVal[]) => sendOp(signer, contract.call(method, ...args))
+
+/** The same for any contract call, ours or another contract's (CCTP's forwarder, for one). */
+export async function sendOp(signer: Signer, op: xdr.Operation) {
   const account = await server.getAccount(signer.address)
-  const prepared = await server.prepareTransaction(build(account, method, args)).catch((e) => {
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: net.passphrase }).addOperation(op).setTimeout(60).build()
+  const prepared = await server.prepareTransaction(tx).catch((e) => {
     throw new ChainError(explain(e))
   })
   const signed = TransactionBuilder.fromXDR(await signer.signTx(prepared.toXDR()), net.passphrase)
@@ -147,9 +167,26 @@ async function write(signer: Signer, method: string, args: xdr.ScVal[]) {
   throw new ChainError('The network is slow. Check again in a minute.')
 }
 
+/** The proof /api/generate makes: the statement and the Groth16 points, all hex. */
+export type ZkProof = { commitment: string; length: number; words: number; a: string; b: string; c: string }
+
+/** A contract struct is a map with its fields' names as symbols, in sorted order. */
+function zkVal(z: ZkProof) {
+  const bytes = (h: string) => xdr.ScVal.scvBytes(Buffer.from(h, 'hex'))
+  const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: v })
+  return xdr.ScVal.scvMap([
+    field('a', bytes(z.a)),
+    field('b', bytes(z.b)),
+    field('c', bytes(z.c)),
+    field('commitment', bytes(z.commitment)),
+    field('length', u32(z.length)),
+    field('words', u32(z.words)),
+  ])
+}
+
 export async function mint(
   signer: Signer,
-  m: { title: string; image: string; hash: string; sealed: string; parent: number | null },
+  m: { title: string; image: string; hash: string; sealed: string; parent: number | null; zk: ZkProof },
 ) {
   const r = await write(signer, 'mint', [
     addr(signer.address),
@@ -158,6 +195,7 @@ export async function mint(
     xdr.ScVal.scvBytes(Buffer.from(m.hash, 'hex')),
     xdr.ScVal.scvBytes(Buffer.from(m.sealed, 'base64')),
     m.parent === null ? xdr.ScVal.scvVoid() : u64(m.parent),
+    zkVal(m.zk),
   ])
   return { hash: r.hash, id: Number(r.value) }
 }
@@ -170,24 +208,30 @@ export const list = (signer: Signer, id: number, amount: number, currency: Curre
     new Address(tokenOf(currency)).toScVal(),
   ])
 
-// ---- USDC on the classic side of Stellar: trustlines and a swap on the testnet exchange ----
+// ---- Stablecoins on the classic side of Stellar: trustlines and a swap on the testnet exchange ----
 
 export const horizon = new Horizon.Server(net.horizon)
 
-export async function balances(address: string): Promise<{ xlm: number; usdc: number; trust: boolean } | null> {
+export type Balances = { xlm: number; usdc: number | null; eurc: number | null }
+
+/** XLM and stablecoin balances. A stablecoin is null when the wallet has no trustline for it. */
+export async function balances(address: string): Promise<Balances | null> {
   const r = await fetch(`${net.horizon}/accounts/${address}`)
-  if (r.status === 404) return { xlm: 0, usdc: 0, trust: false }
+  if (r.status === 404) return { xlm: 0, usdc: null, eurc: null }
   if (!r.ok) return null
   const a = (await r.json()) as { balances: { asset_type: string; asset_code?: string; asset_issuer?: string; balance: string }[] }
-  const u = a.balances.find((b) => b.asset_code === 'USDC' && b.asset_issuer === net.usdc_issuer)
-  return {
-    xlm: Number(a.balances.find((b) => b.asset_type === 'native')?.balance ?? 0),
-    usdc: Number(u?.balance ?? 0),
-    trust: Boolean(u),
+  const of = (c: Stable) => {
+    const b = a.balances.find((x) => x.asset_code === c && x.asset_issuer === STABLES[c].asset.getIssuer())
+    return b ? Number(b.balance) : null
   }
+  return { xlm: Number(a.balances.find((b) => b.asset_type === 'native')?.balance ?? 0), usdc: of('USDC'), eurc: of('EURC') }
 }
 
-export const hasUsdcTrust = async (address: string) => Boolean((await balances(address))?.trust)
+export async function hasTrust(address: string, c: Stable) {
+  const b = await balances(address)
+  return (c === 'USDC' ? b?.usdc : b?.eurc) != null
+}
+export const hasUsdcTrust = (address: string) => hasTrust(address, 'USDC')
 
 async function submitClassic(signer: Signer, ops: xdr.Operation[]) {
   const account = await horizon.loadAccount(signer.address)
@@ -203,31 +247,34 @@ async function submitClassic(signer: Signer, ops: xdr.Operation[]) {
   }
 }
 
-/** Lets this wallet hold USDC. Needed to be paid in USDC. */
-export const trustUsdc = (signer: Signer) => submitClassic(signer, [Operation.changeTrust({ asset: USDC })])
+/** Lets this wallet hold a stablecoin. Needed to be paid in it. */
+export const trust = (signer: Signer, c: Stable) => submitClassic(signer, [Operation.changeTrust({ asset: STABLES[c].asset })])
+export const trustUsdc = (signer: Signer) => trust(signer, 'USDC')
 
-/** Buys exactly `amount` USDC with XLM on the Stellar testnet exchange, adding the trustline if needed. */
-export async function getUsdc(signer: Signer, amount: number) {
+/** Buys exactly `amount` of a stablecoin with XLM on the Stellar testnet exchange, adding the trustline if needed. */
+export async function getStable(signer: Signer, c: Stable, amount: number) {
   const dest = amount.toFixed(7)
+  const asset = STABLES[c].asset
   const r = await fetch(
-    `${net.horizon}/paths/strict-receive?source_assets=native&destination_asset_type=credit_alphanum4&destination_asset_code=USDC&destination_asset_issuer=${net.usdc_issuer}&destination_amount=${dest}`,
+    `${net.horizon}/paths/strict-receive?source_assets=native&destination_asset_type=credit_alphanum4&destination_asset_code=${c}&destination_asset_issuer=${asset.getIssuer()}&destination_amount=${dest}`,
   )
   const best = ((await r.json()) as { _embedded?: { records?: { source_amount: string }[] } })._embedded?.records?.[0]
-  if (!best) throw new ChainError('The testnet exchange has no USDC for sale right now. Try again later.')
+  if (!best) throw new ChainError(`The testnet exchange has no ${c} for sale right now. Try again later.`)
   const ops: xdr.Operation[] = []
-  if (!(await hasUsdcTrust(signer.address))) ops.push(Operation.changeTrust({ asset: USDC }))
+  if (!(await hasTrust(signer.address, c))) ops.push(Operation.changeTrust({ asset }))
   ops.push(
     Operation.pathPaymentStrictReceive({
       sendAsset: Asset.native(),
       sendMax: (Number(best.source_amount) * 1.05).toFixed(7),
       destination: signer.address,
-      destAsset: USDC,
+      destAsset: asset,
       destAmount: dest,
       path: [],
     }),
   )
   return submitClassic(signer, ops)
 }
+export const getUsdc = (signer: Signer, amount: number) => getStable(signer, 'USDC', amount)
 export const unlist = (signer: Signer, id: number) => write(signer, 'unlist', [addr(signer.address), u64(id)])
 export const buy = (signer: Signer, id: number) => write(signer, 'buy', [addr(signer.address), u64(id)])
 
@@ -279,15 +326,15 @@ export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/
 export const contractUrl = () => `https://stellar.expert/explorer/testnet/contract/${net.contract}`
 
 /**
- * List in XLM or USDC. For USDC the seller needs a trustline (added here), and for a remix the
- * original creator needs one too, or their 10% could not reach them and every sale would fail.
+ * List in XLM, USDC or EURC. For a stablecoin the seller needs a trustline (added here), and for a
+ * remix the original creator needs one too, or their 10% could not reach them and every sale would fail.
  */
 export async function listPrompt(signer: Signer, id: number, amount: number, currency: Currency, parentCreator?: string | null) {
-  if (currency === 'USDC') {
-    if (parentCreator && !(await hasUsdcTrust(parentCreator))) {
-      throw new ChainError("The original creator can't receive USDC yet, so price this remix in XLM for now.")
+  if (isStable(currency)) {
+    if (parentCreator && !(await hasTrust(parentCreator, currency))) {
+      throw new ChainError(`The original creator can't receive ${currency} yet, so price this remix in XLM for now.`)
     }
-    if (!(await hasUsdcTrust(signer.address))) await trustUsdc(signer)
+    if (!(await hasTrust(signer.address, currency))) await trust(signer, currency)
   }
   return list(signer, id, amount, currency)
 }
