@@ -8,6 +8,14 @@ AI images are easy to copy. The prompt that made them is the real work, and righ
 
 LumenPrompt is a prompt marketplace on Stellar. A creator writes a prompt, sees the image, and mints it. The prompt is sealed on-chain. Anyone can see the picture. To read the prompt, you buy it, priced in **XLM or USDC**. **95% goes to the creator in the same transaction.** If someone remixes a prompt they bought and sells the remix, the original creator gets 10% of every remix sale, forever, enforced by the contract.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/1-hero.png) | ![Creator and buyer](docs/screenshots/2-creator-and-buyer.png) |
+| ![Market](docs/screenshots/3-market.png) | ![Pay in USDC](docs/screenshots/4-pay-in-usdc.png) |
+| ![Prompt revealed](docs/screenshots/5-prompt-revealed.png) | ![Creator earnings](docs/screenshots/6-creator-earnings.png) |
+
 ## Team
 
 - **Lead builder:** [zammdefi00-dot](https://github.com/zammdefi00-dot)
