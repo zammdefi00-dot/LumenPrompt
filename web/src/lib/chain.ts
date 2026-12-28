@@ -291,3 +291,33 @@ export async function listPrompt(signer: Signer, id: number, amount: number, cur
   }
   return list(signer, id, amount, currency)
 }
+
+/**
+ * For agents: build, simulate and sign `buy(id)` without sending it. The signed transaction is
+ * the payment payload of the x402-style flow; the LumenPrompt endpoint submits it.
+ */
+export async function signBuy(signer: Signer, id: number): Promise<string> {
+  const account = await server.getAccount(signer.address)
+  const prepared = await server
+    .prepareTransaction(build(account, 'buy', [addr(signer.address), u64(id)]))
+    .catch((e) => {
+      throw new ChainError(explain(e))
+    })
+  return signer.signTx(prepared.toXDR())
+}
+
+export const tokenAddress = tokenOf
+
+/** Sends a transaction someone else signed and waits for it. */
+export async function submitSigned(signedXdr: string) {
+  const tx = TransactionBuilder.fromXDR(signedXdr, net.passphrase)
+  const sent = await server.sendTransaction(tx)
+  if (sent.status === 'ERROR') throw new ChainError('The network rejected the payment transaction.')
+  for (let i = 0; i < 40; i++) {
+    const r = await server.getTransaction(sent.hash)
+    if (r.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash
+    if (r.status === rpc.Api.GetTransactionStatus.FAILED) throw new ChainError('The payment failed on-chain.')
+    await new Promise((res) => setTimeout(res, 1000))
+  }
+  throw new ChainError('The network is slow. Check again in a minute.')
+}

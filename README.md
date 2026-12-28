@@ -50,6 +50,19 @@ Contract: [`CBA5ON2I532ZP4ZDCSLFUEEDJDVHRUPULBKCUV7LKHLLQWJYZY3WN3VI`](https://s
 | #8 minted as a remix of #1 | [127ddc09…](https://stellar.expert/explorer/testnet/tx/127ddc09bc57dc0d33a1fad00f0f7a5c9593a612f26c4b6b864ff0f54d6ad1fe) |
 | #6 bought in USDC through the site, by a new demo wallet | [7732f71f…](https://stellar.expert/explorer/testnet/tx/7732f71fcecbcc3f257496500b370f37cd44d5805febfdb98f84cdaf8a80db18) |
 
+## For AI agents: pay over HTTP 402
+
+Agents can buy prompts without a person in the loop. Try it at [/agents](https://lumenprompt.vercel.app/agents) (press **Run an agent**) or run `cd web && node scripts/agent.mjs`.
+
+1. `GET /api/agent/prompts` lists what's for sale (free).
+2. `GET /api/agent/prompts/{id}` answers **402 Payment Required** with the amount, the asset (XLM or USDC) and the contract call to sign: `buy(agent, id)`.
+3. The agent signs that Soroban transaction and resends the request with an `X-PAYMENT` header (base64 JSON, `scheme: "exact"`, `network: "stellar-testnet"`).
+4. The server checks the transaction does exactly one thing, buy this prompt for the signer, then submits it, confirms access with the contract, and returns the prompt with an `X-PAYMENT-RESPONSE` receipt.
+
+This follows the x402 pattern. The payment payload is a signed Soroban transaction that LumenPrompt submits itself, rather than going through an outside x402 facilitator. Payments that buy a different prompt, call another function or are malformed are refused with 402 and a reason.
+
+Proof: an agent swapped 0.93 XLM for 1.5 USDC ([8d7d1d9b…](https://stellar.expert/explorer/testnet/tx/8d7d1d9b48079838e284601a9714293d9191b00bbe42cd0414c0bd196e8102fc)) and bought prompt #6 over 402 ([3f9381b1…](https://stellar.expert/explorer/testnet/tx/3f9381b1180acaacbd9e8f3749cb3837249282d6ede4f247af9b89a3118c3e0f)); the creator received $1.425.
+
 ## How the money moves
 
 | Sale | Creator | Original creator | Platform |
@@ -81,7 +94,7 @@ All transfers happen inside `buy()`, in whichever asset the creator chose when l
 - Events `minted`, `listed`, `unlisted`, `bought` (with the token) drive the activity feed.
 - No admin and no upgrade function: nobody can change the split after deployment.
 
-**Site** (`web`, Next.js 16, TypeScript, Tailwind 4): market with filters, prompt pages, create and remix, creator profiles with earnings read from the contract, and a live feed from contract events.
+**Site** (`web`, Next.js 16, TypeScript, Tailwind 4): an HTTP 402 endpoint for AI agents, market with filters, prompt pages, create and remix, creator profiles with earnings read from the contract, and a live feed from contract events.
 
 ## Run it
 

@@ -12,6 +12,7 @@ export function Header() {
         <nav className="hidden items-center gap-7 text-sm text-slate md:flex">
           <Link href="/market" className="hover:text-ink">Market</Link>
           <Link href="/create" className="hover:text-ink">Create</Link>
+          <Link href="/agents" className="hover:text-ink">For agents</Link>
           <Link href="/#how" className="hover:text-ink">How it works</Link>
           <Link href="/#split" className="hover:text-ink">The split</Link>
         </nav>
@@ -21,6 +22,7 @@ export function Header() {
       <nav className="flex gap-6 overflow-x-auto border-t border-line px-5 py-2.5 text-sm whitespace-nowrap text-slate md:hidden">
         <Link href="/market" className="hover:text-ink">Market</Link>
         <Link href="/create" className="hover:text-ink">Create</Link>
+          <Link href="/agents" className="hover:text-ink">For agents</Link>
         <Link href="/#how" className="hover:text-ink">How it works</Link>
         <Link href="/#split" className="hover:text-ink">The split</Link>
       </nav>

@@ -82,6 +82,19 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="border-b border-line bg-ink text-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-14 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.18em] text-accent uppercase">For AI agents · HTTP 402</p>
+            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight">Agents can buy prompts too.</h2>
+            <p className="mt-3 max-w-2xl text-white/70">
+              An agent asks for a prompt, gets <span className="font-mono text-signal">402 Payment Required</span>, pays in USDC on Stellar and gets the prompt back. The creator still gets 95%.
+            </p>
+          </div>
+          <Link href="/agents" className="btn btn-accent shrink-0 self-start md:self-auto">Watch an agent buy one <ArrowRight size={16} /></Link>
+        </div>
+      </section>
+
       <section className="border-b border-line">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-20 lg:grid-cols-[1fr_340px]">
           <div>
